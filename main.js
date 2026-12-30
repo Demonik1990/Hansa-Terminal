@@ -30,7 +30,7 @@ $('login').onsubmit=async e=>{
  const r=await request('login',{pass:$('pass').value});$('pass').value='';
  if(!r){user=previous;return}
  if(previous!==user){items=[];resetRef();$('client').value='';$('receipt').textContent='';$('copy').hidden=true;receipt=''}
- token=r.token;admin=r.admin;rows=r.rows;
+ token=r.token;admin=r.admin;showEmpty=false;rows=r.rows;
  $('who').textContent=user+(admin?' · Администратор':' · Торговец');
  $('login').hidden=true;$('exit').hidden=$('app').hidden=false;$('add').hidden=!admin;render()
 };
@@ -92,9 +92,19 @@ function itemLabel(x){
 }
 
 const norm=s=>s.toLowerCase().replaceAll('ё','е');
+const priced=v=>Number.isInteger(v)&&v>0&&v<=1000000000;
+const hasPrice=r=>r.slice(3,9).some(priced);
+let showEmpty=false;
+const toggleEmpty=button('Показать без цены',()=>{showEmpty=!showEmpty;catalog()});
+toggleEmpty.hidden=true;
+$('add').before(toggleEmpty);
 function catalog(){
  bar.replaceChildren();
- const all=rows.filter(r=>r[1]===mode);
+ const includeEmpty=admin&&showEmpty;
+ toggleEmpty.hidden=!admin;
+ toggleEmpty.textContent=includeEmpty?'Скрыть без цены':'Показать без цены';
+ toggleEmpty.setAttribute('aria-pressed',String(!!includeEmpty));
+ const all=rows.filter(r=>r[1]===mode&&(includeEmpty||hasPrice(r)));
  for(const label of ['',...groups[mode]]){
   const count=label?all.filter(r=>group(r)===label).length:all.length;
   const btn=button((label||'Все')+' · '+count,()=>{filter=label;sub=defaultSub(label);$('search').value='';catalog();$('list').scrollTop=0});
@@ -119,17 +129,17 @@ function catalog(){
   s.setAttribute('aria-label',(artifact?'Качество':'Цена')+' · '+title);
   const multi=artifact||r.slice(4).some(Boolean);
   for(let i=1;i<=6;i++){
-   if(artifact||r[i+2]>0)s.add(new Option(artifact?qualityNames[i-1]:'Цена '+i,i))
+   if(priced(r[i+2]))s.add(new Option(artifact?qualityNames[i-1]:'Цена '+i,i))
   }
-  if(artifact)s.value=qualities.get(r[0])||String(Math.max(1,r.slice(3).findIndex(v=>v>0)+1));
+  if(artifact&&priced(r[Number(qualities.get(r[0]))+2]))s.value=qualities.get(r[0]);
   function refreshPrice(){
-   const p=r[Number(s.value)+2];
-   value.textContent=p>0?money(p):'';add.disabled=!(p>0);
+   const p=s.value?r[Number(s.value)+2]:null;
+   value.textContent=priced(p)?money(p):'Нет цены';add.disabled=!priced(p);
    add.title=add.disabled?'Цена не указана':'Добавить в заказ';
    if(artifact)qualities.set(r[0],s.value)
   }
   s.onchange=refreshPrice;refreshPrice();
-  if(multi)line.append(s);
+  if(multi&&s.length)line.append(s);
   line.append(value,add);
   if(admin)line.append(button('Правка',()=>edit(r)));
   list.append(line)
@@ -160,7 +170,7 @@ function update(r){
  rows=r.rows;let changed=false;
  items=items.filter(x=>{
   const a=rows.find(y=>y[0]===x.id&&y[1]===mode);
-  if(!a||!a[x.q+2]){changed=true;return false}
+  if(!a||!priced(a[x.q+2])){changed=true;return false}
   if(x.price!==a[x.q+2]||x.name!==a[2]){changed=true;x.price=a[x.q+2];x.name=a[2]}
   return true
  });
