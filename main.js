@@ -38,16 +38,31 @@ $('exit').onclick=async()=>{await request('logout');location.reload()};
 function switchTo(next){
  if(mode===next)return;
  if(items.length&&!confirm('Очистить заказ при смене операции?'))return;
- mode=next;items=[];resetRef();$('search').value='';render()
+ filter='';mode=next;items=[];resetRef();$('search').value='';render()
 }
 $('buy').onclick=()=>switchTo('Скупка');$('sell').onclick=()=>switchTo('Продажа');
 $('search').oninput=catalog;$('client').oninput=resetRef;
+const groups={'Скупка':['Артефакты','Части мутантов','Документы'],'Продажа':['Автоматика','Винтовки','Дробовики','Взрывчатка','Снаряжение','Медицина','Разное']};
+const group=r=>r[2].match(/^\[([^\]]+)\] /)?.[1]||(r[1]==='Скупка'?'Артефакты':'Разное');
+const shortName=n=>n.replace(/^\[[^\]]+\] /,'');
+const bar=el('nav',''),category=el('select','');
+bar.style.marginBottom='12px';$('search').before(bar);
+category.setAttribute('aria-label','Раздел');$('name').parentElement.before(category);
+let filter='';
+const norm=s=>s.toLowerCase().replaceAll('ё','е');
 function catalog(){
+ bar.replaceChildren();
+ const all=rows.filter(r=>r[1]===mode);
+ for(const label of ['',...groups[mode]]){
+  const count=label?all.filter(r=>group(r)===label).length:all.length;
+  const btn=button((label||'Все')+' · '+count,()=>{filter=label;$('search').value='';catalog();$('list').scrollTop=0});
+  btn.className=filter===label?'active':'';btn.style.cssText='font-size:14px;padding:7px 10px';bar.append(btn)
+ }
  const list=$('list');list.replaceChildren();
- for(const r of rows.filter(r=>r[1]===mode&&r[2].toLowerCase().includes($('search').value.trim().toLowerCase()))){
+ for(const r of all.filter(r=>(!filter||group(r)===filter)&&norm(r[2]).includes(norm($('search').value.trim())))){
   const line=el('div','','row'),s=el('select','');
-  line.append(el('span',r[2],'grow'));s.setAttribute('aria-label','Цена · '+r[2]);
-  r.slice(3).forEach((v,i)=>{if(v>0)s.add(new Option((i+1)+' · '+money(v),i+1))});
+  line.append(el('span',shortName(r[2]),'grow'));s.setAttribute('aria-label','Цена · '+r[2]);
+  r.slice(3).forEach((v,i)=>{if(v>0)s.add(new Option((r.slice(3).filter(Boolean).length>1?(i+1)+' · ':'')+money(v),i+1))});
   if(s.length)line.append(s,button('+',()=>{
    const q=Number(s.value),x=items.find(a=>a.id===r[0]&&a.q===q);
    if(x)x.qty=Math.min(9999,x.qty+1);
@@ -101,7 +116,7 @@ $('send').onclick=async()=>{
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(receipt);note('Чек скопирован')}catch{alert(receipt)}};
 function edit(row){
- old=row;$('title').textContent=mode+' · '+(row?'Изменить':'Добавить');$('name').value=row?row[2]:'';
+ category.replaceChildren(...groups[mode].map(g=>new Option(g,g)));category.value=row?group(row):filter||groups[mode][0];old=row;$('title').textContent=mode+' · '+(row?'Изменить':'Добавить');$('name').value=row?shortName(row[2]):'';
  $('fields').replaceChildren();$('err').textContent='';
  for(let i=0;i<6;i++){
   const label=el('label','Цена '+(i+1)),input=el('input','');
@@ -114,7 +129,9 @@ $('add').onclick=()=>edit(null);$('cancel').onclick=()=>$('modal').close();
 $('edit').onsubmit=async e=>{
  e.preventDefault();
  const prices=Array.from($('fields').querySelectorAll('input'),i=>i.value===''?'':Number(i.value));
- const r=await request('save',{mode,old,id:old?old[0]:'',name:$('name').value,prices});
- if(r){$('modal').close();$('search').value='';update(r)}
+ const raw=$('name').value.trim(),prefix=category.value==='Артефакты'?'':'['+category.value+'] ';
+ if(!raw||/^[=+@\[\-]/.test(raw)||raw.length+prefix.length>80){$('err').textContent='Проверь название. До '+(80-prefix.length)+' символов.';return}
+ const r=await request('save',{mode,old,id:old?old[0]:'',name:prefix+raw,prices});
+ if(r){filter=category.value;$('modal').close();$('search').value='';update(r)}
 };
 if(!API)note('Ожидается подключение Google Таблиц.');
