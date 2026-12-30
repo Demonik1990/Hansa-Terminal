@@ -99,10 +99,11 @@ const Radio=(()=>{
   }
   feed.replaceChildren();
   if(earlier)feed.append(button('↑ Предыдущие сообщения',()=>sync('poll',{before:messages[0].id})));
-  if(!messages.length)feed.append(el('p','На этой частоте пока нет сообщений.'));
-  for(const m of messages){
+  // Keep the original row IDs for history pagination and read receipts.
+  const visible=new Map(messages.filter(m=>m.body?.trim()).map(m=>[m.id,m]));
+  if(reply&&!visible.has(reply))setReply(null);
+  for(const m of visible.values()){
    const card=el('article','','bubble');
-   if(!m.body){card.append(el('small','Сообщение удалено'));feed.append(card);continue}
    const head=el('div','','speaker');
    head.dataset.group=m.u;
    if(['Ганза','Чёрный Рынок'].includes(m.u)){
@@ -110,8 +111,8 @@ const Radio=(()=>{
    }
    head.append(el('strong',label(m.u,m.n)),el('time',time.format(m.t)));card.append(head);
    if(m.reply){
-    const src=messages.find(x=>x.id===m.reply);
-    card.append(el('div',src?'↳ '+(src.body?src.n+' · '+src.body.slice(0,100):'Удалено'):'↳ Ответ на сообщение №'+m.reply,'quote'))
+    const src=visible.get(m.reply);
+    if(src)card.append(el('div','↳ '+src.n+' · '+src.body.slice(0,100),'quote'))
    }
    card.append(el('div',m.body,'words'));
    if(admin||room!==4)card.append(button('Ответить',()=>{setReply(m);editor.focus()}));
