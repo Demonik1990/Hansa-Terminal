@@ -71,6 +71,7 @@ function parts(r){
  }
  return [g==='Снаряжение'?'Экзоскелет':/^S6-([4-9]|10)-/.test(r[0])?options[0]:'Разное',n]
 }
+const qualityNames=["Не изучен","Плохой","Обычный","Хороший","Отличный","Превосходный"];
 const subbar=el('nav',''),subselect=el('select',''),qualities=new Map();
 bar.after(subbar);category.after(subselect);subselect.setAttribute('aria-label','Подраздел');
 subbar.style.cssText='padding:12px 0;border-top:1px solid #46554e;margin-bottom:8px;gap:6px';
@@ -87,7 +88,7 @@ function tabset(all){
 }
 function itemLabel(x){
  const r=rows.find(y=>y[0]===x.id);
- return shortName(x.name)+(r&&group(r)==='Артефакты'?' · Качество '+x.q:x.q>1?' ['+x.q+']':'')
+ return shortName(x.name)+(r&&group(r)==='Артефакты'?' · '+qualityNames[x.q-1]:x.q>1?' ['+x.q+']':'')
 }
 
 const norm=s=>s.toLowerCase().replaceAll('ё','е');
@@ -118,7 +119,7 @@ function catalog(){
   s.setAttribute('aria-label',(artifact?'Качество':'Цена')+' · '+title);
   const multi=artifact||r.slice(4).some(Boolean);
   for(let i=1;i<=6;i++){
-   if(artifact||r[i+2]>0)s.add(new Option((artifact?'Качество ':'Цена ')+i,i))
+   if(artifact||r[i+2]>0)s.add(new Option(artifact?qualityNames[i-1]:'Цена '+i,i))
   }
   if(artifact)s.value=qualities.get(r[0])||String(Math.max(1,r.slice(3).findIndex(v=>v>0)+1));
   function refreshPrice(){
@@ -181,7 +182,7 @@ function setSection(preferred){
  subselect.value=preferred||defaultSub(category.value);
  const art=category.value==='Артефакты';
  [...$('fields').children].forEach((label,i)=>{
-  label.firstChild.nodeValue=(art?'Качество ':'Цена ')+(i+1);
+  label.firstChild.nodeValue=art?qualityNames[i]:'Цена '+(i+1);
   label.hidden=!art&&i>0&&!label.querySelector('input').value
  });
  $('edit').querySelector('p').textContent=art?'Укажи цену за каждое качество. Недоступные оставь пустыми.':'Цена за одну единицу, ₽';
