@@ -62,6 +62,8 @@ const Housing=(()=>{
   finally{if(id===serial){busy=false;$('rentBody').inert=form.inert=$('baseNav').inert=false}}
  }
  function show(r){
+  // Older deployments keep closed units in their response.
+  r.units=r.units.filter(x=>x.state!=='Закрыта');
   if(admin){queue=queue.filter(q=>q.base!==r.base).concat(r.units.filter(x=>x.state===wait).map(x=>({base:r.base,name:x.name})));banner()}
   state=r;fields.replaceChildren();form.hidden=true;$('rentBody').hidden=false;$('newUnit').hidden=!admin;
   $('findUnit').placeholder=r.canRent?'Номер хаты или позывной':'Номер хаты';
@@ -69,8 +71,8 @@ const Housing=(()=>{
  }
  function render(){
   const tabs=$('unitFilter');tabs.replaceChildren();
-  const active=state.units.filter(x=>x.state!=='Закрыта');tabs.append(el('span','Доступно для сдачи · '+active.filter(x=>x.state==='Свободна').length+' из '+active.length,'grow'));
-  for(const s of ['','Свободна','Активно','Истекает сегодня','Просрочено','Бронь','Проверить',wait,'Закрыта']){
+  const active=state.units;tabs.append(el('span','Доступно для сдачи · '+active.filter(x=>x.state==='Свободна').length+' из '+active.length,'grow'));
+  for(const s of ['','Свободна','Активно','Истекает сегодня','Просрочено','Бронь','Проверить',wait]){
    const count=state.units.filter(x=>!s||x.state===s).length;
    if(s&&!count&&s!==filter)continue;
    const b=button((s||'Все')+' · '+count,()=>{filter=s;render()});
@@ -114,8 +116,8 @@ const Housing=(()=>{
    fields.append(el('p',admin?'Сначала смени пароль замка в игре, затем обнови его здесь.':'Хата недоступна до смены пароля. Сообщи Сычу, Валету или Северу.'));
    if(admin)opt('key','Записать новый пароль');return
   }
-  if(x.state==='Закрыта'){if(admin)opt('resume','Вернуть в список');return}
-  if(x.state==='Свободна'){opt('rent','Заселить');if(admin)opt('pause','Закрыть для сдачи')}
+
+  if(x.state==='Свободна'){opt('rent','Заселить');if(admin)opt('delete','Удалить хату')}
   else{
    fields.append(el('p',(x.who||'Без позывного')+' · '+date(x.from)+' — '+date(x.to)+' · '+money(Number(x.paid||0))));
    if(x.who&&x.to)opt('extend','Продлить аренду');
@@ -133,7 +135,7 @@ const Housing=(()=>{
   if(admin)opt('key',x.hasKey?'Изменить пароль':'Записать пароль хаты')
  }
  function edit(op,x){
-  page(({note:'Подробности',pause:'Закрыть для сдачи',resume:'Вернуть в список',rent:'Заселить',extend:'Продлить',end:'Освободить',add:'Добавить хату',rate:'Новый тариф',key:'Пароль хаты'})[op],x?x.name+' · '+(x.rate?money(x.rate)+' / нед.':'По договорённости'):titles[base]);
+  page(({note:'Подробности',delete:'Удалить хату',rent:'Заселить',extend:'Продлить',end:'Освободить',add:'Добавить хату',rate:'Новый тариф',key:'Пароль хаты'})[op],x?x.name+' · '+(x.rate?money(x.rate)+' / нед.':'По договорённости'):titles[base]);
   const rid=crypto.randomUUID(),controls={};
   function field(key,title,type='text',value='',required=true){
    const label=el('label',title),input=el('input','');
@@ -160,15 +162,19 @@ const Housing=(()=>{
   }
   if(['note','rent','extend'].includes(op))field('details','Подробности · необязательно','text',x.details||'',false).maxLength=500;
   if(admin&&(op==='key'||op==='rent'))field('secret',op==='rent'?'Игровой пароль хаты · необязательно':'Новый игровой пароль хаты','password','',op==='key');
+  if(op==='delete'){
+   fields.append(el('p',titles[base]+' · '+x.name+' исчезнет из списка для всех. Архив завершённых аренд сохранится.'));
+   if(!state.canDelete)fields.append(el('p','Старая версия сервера скроет хату из списка, но оставит строку в таблице.'));
+  }
   if(op==='end')fields.append(el('p','Запись об аренде останется в журнале. Из карточки удалятся сведения об арендаторе и пароль. До смены пароля администратором заселение будет заблокировано.'));
   if(op==='key')fields.append(el('p','Пароль меняется только в журнале. Установи его и в игре.'));
-  $('unitSave').hidden=false;$('unitSave').textContent=op==='end'?'Подтвердить освобождение':'Сохранить';
+  $('unitSave').hidden=false;$('unitSave').textContent=op==='delete'?'Подтвердить удаление':op==='end'?'Подтвердить освобождение':'Сохранить';
   $('unitBack').onclick=()=>x?detail(x):show(state);
   form.onsubmit=async e=>{
    e.preventDefault();if(busy||$('unitSave').hidden)return;
    const data={rid,name:x?.name,version:x?.version};
    for(const [k,v] of Object.entries(controls))data[k]=v.type==='number'?v.value===''?'':Number(v.value):v.value.trim();
-   const r=await api(op,data);if(r){filter='';$('findUnit').value='';show(r);say('Сохранено');if(op==='end')remind(x.name)}
+   const r=await api(op==='delete'&&!state.canDelete?'pause':op,data);if(r){filter='';$('findUnit').value='';show(r);say(op==='delete'?'Хата убрана из списка':'Сохранено');if(op==='end')remind(x.name)}
   }
  }
  return {start,reset}
