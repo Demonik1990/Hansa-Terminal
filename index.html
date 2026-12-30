@@ -1,15 +1,21 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#161514"><title>Ганза · Торговый терминал</title>
-<link rel="icon" href="hansa.webp"><link rel="stylesheet" href="terminal.css"></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#161514"><title>Торговый ассистент · Ганза и Чёрный Рынок</title>
+<link rel="icon" href="union.svg"><link rel="stylesheet" href="terminal.css"></head><body>
 <canvas id="terrain" aria-hidden="true"></canvas>
-<header><div class="brand"><img src="hansa.webp" alt=""><div><strong>ГАНЗА</strong><small>ТОРГОВЫЙ ТЕРМИНАЛ</small></div></div>
+<header><div class="brand"><span class="union" role="img" aria-label="Ганза и Чёрный Рынок"><img src="hansa.webp" alt=""><img src="market.webp" alt=""></span><div><strong>Торговый ассистент</strong><small>Ассистент Ганзы и Чёрного Рынка</small></div></div>
 <span id="who"></span><div class="clock"><time id="msk"></time><small id="date"></small></div><button hidden id="exit">Выйти</button></header>
 <div id="msg" role="status"></div>
-<div class="entry"><div class="seal"><div class="radar"><img src="hansa.webp" alt="Эмблема Ганзы"></div><div class="coords">51°23′ N &nbsp; / &nbsp; 30°06′ E</div></div>
+<div class="entry"><div class="seal"><div class="radar"><span class="union" role="img" aria-label="Ганза и Чёрный Рынок"><img src="hansa.webp" alt=""><img src="market.webp" alt=""></span></div><div class="coords">ГАНЗА &nbsp; // &nbsp; ЧЁРНЫЙ РЫНОК</div></div>
 <form id="login"><small class="tag">DEAD CITY RP &nbsp; / &nbsp; КПК</small><h1>Вход в терминал</h1><label>Аккаунт<select id="user" autocomplete="username"><option>Ганза<option>Чёрный Рынок<option>Сыч<option>Север<option>Валет<option>Султан</select></label><label>Пароль<input required type="password" id="pass" autocomplete="current-password"></label><button class="primary wide">Войти →</button></form></div>
 <div id="app" hidden><nav><button id="buy">Скупка</button><button id="sell">Продажа</button><span class="grow"></span><button id="refresh">Обновить цены</button><button id="add">+ Позиция</button></nav>
 <main><section><h2>Прайс-лист</h2><input type="search" aria-label="Поиск по названию" placeholder="Поиск по названию…" id="search"><div id="list"></div></section>
 <aside><h2 id="heading"></h2><label>Позывной клиента<input id="client" maxlength="80" placeholder="Необязательно"></label><div id="cart"></div><small>ИТОГО</small><b id="sum"></b><button class="primary wide" id="send">Оформить заказ</button><p id="receipt"></p><button id="copy" hidden>Скопировать чек</button></aside></main></div>
 <dialog id="modal"><form id="edit"><h2 id="title"></h2><label>Название<input id="name" required maxlength="80"></label><div id="fields"></div><p>Для единой цены заполни только первое поле.</p><div id="err"></div><button class="primary">Сохранить</button> <button type="button" id="cancel">Отмена</button></form></dialog>
-<footer><a href="https://deadcityrp.ru/" target="_blank" rel="noopener noreferrer">DEAD CITY RP ↗</a><span>ГАНЗА &nbsp; // &nbsp; ТОРГОВАЯ СЕТЬ</span></footer>
+<dialog id="warning" role="alertdialog" aria-labelledby="warnTitle" aria-describedby="rules">
+<div class="danger"><svg viewBox="0 0 64 58" aria-hidden="true"><path fill="#ff514c" d="M28 4Q32 -2 36 4L63 51Q65 57 59 57H5Q-1 57 1 51Z"/><path stroke="#290908" stroke-width="6" stroke-linecap="round" d="M32 19V35M32 46v.2"/></svg><div><small>ВНИМАНИЕ • ПРАВИЛА СДЕЛКИ</small><h2 id="warnTitle">Проверь заказ</h2></div></div>
+<div id="rules"></div><div id="review"></div>
+<label class="accept"><input type="checkbox" id="agree">Я прочитал правила, проверил заказ и подтверждаю сделку</label>
+<div class="choices"><button id="back">Вернуться</button><button id="approve" disabled>Подтвердить</button></div></dialog>
+<footer><a href="https://deadcityrp.ru/" target="_blank" rel="noopener noreferrer">DEAD CITY RP ↗</a><span>ГАНЗА &nbsp; // &nbsp; ЧЁРНЫЙ РЫНОК</span></footer>
 <script src="panel.js"></script><script src="config.js"></script><script src="main.js"></script></body></html>
+
 

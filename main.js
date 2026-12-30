@@ -42,7 +42,7 @@ function switchTo(next){
 }
 $('buy').onclick=()=>switchTo('Скупка');$('sell').onclick=()=>switchTo('Продажа');
 $('search').oninput=catalog;$('client').oninput=resetRef;
-const groups={'Скупка':['Артефакты','Части мутантов','Документы'],'Продажа':['Автоматика','Винтовки','Дробовики','Взрывчатка','Снаряжение','Медицина','Разное']};
+const groups={'Скупка':['Артефакты','Части мутантов','Документы','Оружие','Броня'],'Продажа':['Автоматика','Винтовки','Дробовики','Взрывчатка','Снаряжение','Медицина','Разное']};
 const group=r=>r[2].match(/^\[([^\]]+)\] /)?.[1]||(r[1]==='Скупка'?'Артефакты':'Разное');
 const shortName=n=>n.replace(/^\[[^\]]+\] /,'');
 const bar=el('nav',''),category=el('select','');
@@ -91,13 +91,14 @@ function itemLabel(x){
  return shortName(x.name)+(r&&group(r)==='Артефакты'?' · '+qualityNames[x.q-1]:x.q>1?' ['+x.q+']':'')
 }
 
-const norm=s=>s.toLowerCase().replaceAll('ё','е');
+const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/[x×]/g,'х').replace(/(\d),(?=\d)/g,'$1.');
 const priced=v=>Number.isInteger(v)&&v>0&&v<=1000000000;
 const hasPrice=r=>r.slice(3,9).some(priced);
 let showEmpty=false;
 const toggleEmpty=button('Показать без цены',()=>{showEmpty=!showEmpty;catalog()});
 toggleEmpty.hidden=true;
 $('add').before(toggleEmpty);
+$('search').after(el('div','','tip'));$('search').nextElementSibling.id='tradeTip';
 function catalog(){
  bar.replaceChildren();
  const includeEmpty=admin&&showEmpty;
@@ -111,6 +112,7 @@ function catalog(){
   btn.className=filter===label?'active':'';btn.style.cssText='font-size:14px;padding:7px 10px';bar.append(btn)
  }
  tabset(all);const list=$('list');list.replaceChildren();
+ $('tradeTip').textContent=filter==='Оружие'?'Семейство СВД — отдельная строка. Обвесы не влияют на цену. Магазины принимаем только с оружием без доплаты.':filter==='Броня'?'Проверь комплектность. Для приводов без брони есть отдельный тариф.':gunTypes===subgroups[filter]?'Полный обвес включает прицел на выбор. При дооснащении каждый обвес и прицел оплачиваются отдельно.':'';
  const visible=all.filter(r=>(!filter||group(r)===filter)&&(!sub||parts(r)[0]===sub)&&norm(r[2]).includes(norm($('search').value.trim())));
  if(subgroups[filter]===gunTypes&&sub)visible.sort((a,b)=>(Number(a[0].split('-')[1])||9999)-(Number(b[0].split('-')[1])||9999));
  for(const r of visible){
@@ -178,7 +180,47 @@ function update(r){
  note(changed?'Заказ пересчитан. Недоступные позиции убраны. Проверь состав.':'Прайс обновлён');render()
 }
 $('refresh').onclick=async()=>{const r=await request('list');if(r)update(r)};
-$('send').onclick=async()=>{
+function ruleCode(){
+ let code=0;
+ for(const x of items){
+  const row=rows.find(r=>r[0]===x.id);
+  if(!row)continue;
+  const g=group(row);
+  if(mode==='Скупка'){
+   if(g==='Оружие')code|=1;
+   if(g==='Броня')code|=2;
+  }else if(subgroups[g]===gunTypes||(g==='Разное'&&parts(row)[0]==='Обвесы и прицелы'&&row[0]!=='S6-10-0'))code=4;
+ }
+ return code
+}
+let pending='';
+$('send').onclick=()=>{
+ const code=ruleCode();
+ if(!code)return submitOrder(0);
+ pending=ref;
+ const rules=$('rules');rules.replaceChildren();
+ function rule(title,body){rules.append(el('h3',title),el('p',body))}
+ if(code&1){
+  rule('Скупка оружия','Обвесы не меняют цену. СВД, ВСД, СВД-С и другие варианты семейства СВД проходят по отдельному тарифу независимо от калибра.');
+  rule('Магазины','Отдельно не принимаем. При сдаче вместе с оружием за магазины не доплачиваем.')
+ }
+ if(code&2)rule('Комплектность брони','Для полного экзоскелета нужны приводы и полный комплект ТБК. Приводы без брони идут отдельной строкой. Экзо-сева и Титан принимаются только в полном комплекте.');
+ if(code===4)rule('Продажа оружия и обвесов','При продаже полного обвеса выдай весь комплект с прицелом на выбор покупателя. При дооснащении оружия посчитай каждый обвес и прицел отдельно.');
+ const review=$('review');review.replaceChildren();
+ for(const x of items)review.append(el('div',itemLabel(x)+' × '+x.qty+' · '+money(x.qty*x.price)));
+ review.append(el('b',mode+' · '+$('sum').textContent));
+ $('agree').checked=false;$('approve').disabled=true;$('warning').showModal();$('warning').scrollTop=0
+};
+$('agree').onchange=()=>{$('approve').disabled=!$('agree').checked};
+$('back').onclick=()=>$('warning').close();
+$('approve').onclick=()=>{
+ if(!$('agree').checked||ref!==pending||!$('warning').open)return;
+ $('approve').disabled=true;$('warning').close();submitOrder(ruleCode())
+};
+async function submitOrder(code){
+ if(code!==ruleCode()||(code&&!$('agree').checked))return;
+ // UUIDv8 custom field: the archive decodes the UI acknowledgement at positions 15–18.
+ ref=ref.slice(0,14)+'8dc'+code+ref.slice(18);
  const client=$('client').value.trim();
  const r=await request('order',{items,mode,client,ref});if(!r||r.ref!==ref)return;
  receipt=[mode+' · '+user+' · №'+ref.slice(0,8),client,...items.map(x=>itemLabel(x)+' × '+x.qty+' · '+money(x.price*x.qty)),'Итого '+money(r.total)].filter(Boolean).join('\n');
@@ -223,3 +265,4 @@ $('edit').onsubmit=async e=>{
  if(r){sub=subselect.value;filter=category.value;$('modal').close();$('search').value='';update(r)}
 };
 if(!API)note('Ожидается подключение Google Таблиц.');
+
