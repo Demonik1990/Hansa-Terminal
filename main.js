@@ -38,7 +38,7 @@ $('exit').onclick=async()=>{await request('logout');location.reload()};
 function switchTo(next){
  if(mode===next)return;
  if(items.length&&!confirm('Очистить заказ при смене операции?'))return;
- filter='';mode=next;items=[];resetRef();$('search').value='';render()
+ sub='';filter='';mode=next;items=[];resetRef();$('search').value='';render()
 }
 $('buy').onclick=()=>switchTo('Скупка');$('sell').onclick=()=>switchTo('Продажа');
 $('search').oninput=catalog;$('client').oninput=resetRef;
@@ -49,27 +49,87 @@ const bar=el('nav',''),category=el('select','');
 bar.style.marginBottom='12px';$('search').before(bar);
 category.setAttribute('aria-label','Раздел');$('name').parentElement.before(category);
 let filter='';
+let sub='';
+const gunTypes=['Глушители','Без обвеса','Полный обвес'];
+const endings=[' — глушитель',' — без обвесов',' — полный обвес'];
+const subgroups={
+ Автоматика:gunTypes,Винтовки:gunTypes,Дробовики:gunTypes,
+ Снаряжение:['Экзоскелет','Модули на экзоскелет','Комплекты снаряжения','Шлема','Рюкзаки','Бронежилеты','Рем.системы/разгрузки','Телаги','Шкеры','Подкрадули'],
+ Разное:['Обвесы и прицелы','Патроны пачки','Магазины','Противогазы','Детекторы/Контейнеры','Артефакты','Запчасти для авто','Ништяки для теплицы','Разное','Модули на установку для добычи Графитки']
+};
+const labels={'Модули на экзоскелет':'Экзо','Модули на установку для добычи Графитки':'Графитка'};
+function parts(r){
+ const g=group(r),n=shortName(r[2]),options=subgroups[g];
+ if(!options)return ['',n];
+ if(options===gunTypes){
+  const i=endings.findIndex(e=>n.endsWith(e));
+  return i<0?['Без обвеса',n]:[gunTypes[i],n.slice(0,-endings[i].length)]
+ }
+ for(const v of options){
+  const p=(labels[v]||v)+' · ';
+  if(n.startsWith(p))return [v,n.slice(p.length)]
+ }
+ return [g==='Снаряжение'?'Экзоскелет':/^S6-([4-9]|10)-/.test(r[0])?options[0]:'Разное',n]
+}
+const subbar=el('nav',''),subselect=el('select',''),qualities=new Map();
+bar.after(subbar);category.after(subselect);subselect.setAttribute('aria-label','Подраздел');
+subbar.style.cssText='padding:12px 0;border-top:1px solid #46554e;margin-bottom:8px;gap:6px';
+function defaultSub(g){return subgroups[g]===gunTypes?'Полный обвес':subgroups[g]?.[0]||''}
+function tabset(all){
+ subbar.replaceChildren();subbar.hidden=!subgroups[filter];
+ if(subbar.hidden)return;
+ for(const v of ['Все позиции',...subgroups[filter]]){
+  const key=v==='Все позиции'?'':v;
+  const btn=button(v,()=>{sub=key;$('search').value='';catalog();$('list').scrollTop=0});
+  btn.style.cssText='padding:6px 10px;font-size:14px;'+(key===sub?'background:#29483d;border-color:#84cba8;color:#c3ffe0':'');
+  btn.setAttribute('aria-pressed',String(key===sub));subbar.append(btn)
+ }
+}
+function itemLabel(x){
+ const r=rows.find(y=>y[0]===x.id);
+ return shortName(x.name)+(r&&group(r)==='Артефакты'?' · Качество '+x.q:x.q>1?' ['+x.q+']':'')
+}
+
 const norm=s=>s.toLowerCase().replaceAll('ё','е');
 function catalog(){
  bar.replaceChildren();
  const all=rows.filter(r=>r[1]===mode);
  for(const label of ['',...groups[mode]]){
   const count=label?all.filter(r=>group(r)===label).length:all.length;
-  const btn=button((label||'Все')+' · '+count,()=>{filter=label;$('search').value='';catalog();$('list').scrollTop=0});
+  const btn=button((label||'Все')+' · '+count,()=>{filter=label;sub=defaultSub(label);$('search').value='';catalog();$('list').scrollTop=0});
   btn.className=filter===label?'active':'';btn.style.cssText='font-size:14px;padding:7px 10px';bar.append(btn)
  }
- const list=$('list');list.replaceChildren();
- for(const r of all.filter(r=>(!filter||group(r)===filter)&&norm(r[2]).includes(norm($('search').value.trim())))){
+ tabset(all);const list=$('list');list.replaceChildren();
+ const visible=all.filter(r=>(!filter||group(r)===filter)&&(!sub||parts(r)[0]===sub)&&norm(r[2]).includes(norm($('search').value.trim())));
+ if(subgroups[filter]===gunTypes&&sub)visible.sort((a,b)=>(Number(a[0].split('-')[1])||9999)-(Number(b[0].split('-')[1])||9999));
+ for(const r of visible){
   const line=el('div','','row'),s=el('select','');
-  line.append(el('span',shortName(r[2]),'grow'));s.setAttribute('aria-label','Цена · '+r[2]);
-  r.slice(3).forEach((v,i)=>{if(v>0)s.add(new Option((r.slice(3).filter(Boolean).length>1?(i+1)+' · ':'')+money(v),i+1))});
-  if(s.length)line.append(s,button('+',()=>{
+  const artifact=group(r)==='Артефакты',value=el('b',''),add=button('+',()=>{
    const q=Number(s.value),x=items.find(a=>a.id===r[0]&&a.q===q);
    if(x)x.qty=Math.min(9999,x.qty+1);
    else if(items.length<100)items.push({id:r[0],name:r[2],q,price:r[q+2],qty:1});
    else return note('До 100 строк в заказе');
    resetRef();cart()
-  }));else line.append(el('small','Нет цены'));
+  });
+  const title=sub?parts(r)[1]:shortName(r[2]);
+  line.append(el('span',title,'grow'));
+  add.setAttribute('aria-label','Добавить · '+title);
+  value.style.minWidth='85px';value.style.textAlign='right';
+  s.setAttribute('aria-label',(artifact?'Качество':'Цена')+' · '+title);
+  const multi=artifact||r.slice(4).some(Boolean);
+  for(let i=1;i<=6;i++){
+   if(artifact||r[i+2]>0)s.add(new Option((artifact?'Качество ':'Цена ')+i,i))
+  }
+  if(artifact)s.value=qualities.get(r[0])||String(Math.max(1,r.slice(3).findIndex(v=>v>0)+1));
+  function refreshPrice(){
+   const p=r[Number(s.value)+2];
+   value.textContent=p>0?money(p):'';add.disabled=!(p>0);
+   add.title=add.disabled?'Цена не указана':'Добавить в заказ';
+   if(artifact)qualities.set(r[0],s.value)
+  }
+  s.onchange=refreshPrice;refreshPrice();
+  if(multi)line.append(s);
+  line.append(value,add);
   if(admin)line.append(button('Правка',()=>edit(r)));
   list.append(line)
  }
@@ -83,7 +143,7 @@ function cart(){
   Object.assign(qty,{type:'number',min:1,max:9999,value:x.qty});
   qty.setAttribute('aria-label','Количество · '+x.name);
   qty.oninput=()=>{x.qty=Number(qty.value);resetRef();total()};
-  line.append(el('span',x.name+' ['+x.q+'] · '+money(x.price),'grow'),qty,button('×',()=>{items=items.filter(a=>a!==x);resetRef();cart()}));c.append(line)
+  line.append(el('span',itemLabel(x)+' · '+money(x.price),'grow'),qty,button('×',()=>{items=items.filter(a=>a!==x);resetRef();cart()}));c.append(line)
  }
  total()
 }
@@ -110,28 +170,45 @@ $('refresh').onclick=async()=>{const r=await request('list');if(r)update(r)};
 $('send').onclick=async()=>{
  const client=$('client').value.trim();
  const r=await request('order',{items,mode,client,ref});if(!r||r.ref!==ref)return;
- receipt=[mode+' · '+user+' · №'+ref.slice(0,8),client,...items.map(x=>x.name+' ['+x.q+'] × '+x.qty+' · '+money(x.price*x.qty)),'Итого '+money(r.total)].filter(Boolean).join('\n');
+ receipt=[mode+' · '+user+' · №'+ref.slice(0,8),client,...items.map(x=>itemLabel(x)+' × '+x.qty+' · '+money(x.price*x.qty)),'Итого '+money(r.total)].filter(Boolean).join('\n');
  $('receipt').textContent='В архиве · №'+ref.slice(0,8)+' · '+money(r.total);
  $('copy').hidden=false;items=[];resetRef();$('client').value='';cart()
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(receipt);note('Чек скопирован')}catch{alert(receipt)}};
+function setSection(preferred){
+ const opts=subgroups[category.value]||[];
+ subselect.hidden=!opts.length;subselect.replaceChildren(...opts.map(n=>new Option(n,n)));
+ subselect.value=preferred||defaultSub(category.value);
+ const art=category.value==='Артефакты';
+ [...$('fields').children].forEach((label,i)=>{
+  label.firstChild.nodeValue=(art?'Качество ':'Цена ')+(i+1);
+  label.hidden=!art&&i>0&&!label.querySelector('input').value
+ });
+ $('edit').querySelector('p').textContent=art?'Укажи цену за каждое качество. Недоступные оставь пустыми.':'Цена за одну единицу, ₽';
+}
+category.onchange=()=>setSection('');
 function edit(row){
- category.replaceChildren(...groups[mode].map(g=>new Option(g,g)));category.value=row?group(row):filter||groups[mode][0];old=row;$('title').textContent=mode+' · '+(row?'Изменить':'Добавить');$('name').value=row?shortName(row[2]):'';
+ category.replaceChildren(...groups[mode].map(g=>new Option(g,g)));category.value=row?group(row):filter||groups[mode][0];old=row;$('title').textContent=mode+' · '+(row?'Изменить':'Добавить');$('name').value=row?parts(row)[1]:'';
  $('fields').replaceChildren();$('err').textContent='';
  for(let i=0;i<6;i++){
   const label=el('label','Цена '+(i+1)),input=el('input','');
   Object.assign(input,{type:'number',min:1,max:1000000000,value:row?row[i+3]:''});
   label.append(input);$('fields').append(label)
  }
- $('modal').showModal()
+ setSection(row?parts(row)[0]:sub);$('modal').showModal()
 }
 $('add').onclick=()=>edit(null);$('cancel').onclick=()=>$('modal').close();
 $('edit').onsubmit=async e=>{
  e.preventDefault();
  const prices=Array.from($('fields').querySelectorAll('input'),i=>i.value===''?'':Number(i.value));
- const raw=$('name').value.trim(),prefix=category.value==='Артефакты'?'':'['+category.value+'] ';
- if(!raw||/^[=+@\[\-]/.test(raw)||raw.length+prefix.length>80){$('err').textContent='Проверь название. До '+(80-prefix.length)+' символов.';return}
+ const g=category.value,v=subselect.value,baseName=$('name').value.trim();
+ let raw=baseName;
+ if(subgroups[g]===gunTypes)raw+=endings[gunTypes.indexOf(v)];
+ else if(v&&v!=='Экзоскелет'&&v!=='Разное'&&!(v==='Обвесы и прицелы'&&old&&/^S6-([4-9]|10)-/.test(old[0])))raw=(labels[v]||v)+' · '+baseName;
+ else if(v==='Разное'&&old&&/^S6-([4-9]|10)-/.test(old[0]))raw='Разное · '+baseName;
+ const prefix=category.value==='Артефакты'?'':'['+category.value+'] ';
+ if(!baseName||/^[=+@\[\-]/.test(raw)||raw.length+prefix.length>80){$('err').textContent='Проверь название. До '+(80-prefix.length)+' символов.';return}
  const r=await request('save',{mode,old,id:old?old[0]:'',name:prefix+raw,prices});
- if(r){filter=category.value;$('modal').close();$('search').value='';update(r)}
+ if(r){sub=subselect.value;filter=category.value;$('modal').close();$('search').value='';update(r)}
 };
 if(!API)note('Ожидается подключение Google Таблиц.');
