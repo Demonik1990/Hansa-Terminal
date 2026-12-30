@@ -22,3 +22,10 @@
 #unitFields{display:grid;gap:9px;overflow-wrap:anywhere}
 #unitFields output{font:24px monospace;color:#ffcd72}
 @media(max-width:600px){#rentals{padding:12px}#rentals button{font-size:17px!important;padding:9px!important}}
+.lockAlerts,.lockNotice{background:#391617;border:2px solid #ee554e;color:#ffe0dc;padding:17px}
+.lockAlerts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.lockAlerts button,.lockNotice button{border-color:#db7365;color:#fff4ea}
+.lockNotice{position:fixed;inset:0;margin:auto;width:min(520px,94vw);max-height:92dvh}
+.lockNotice h2{color:#ff9790}
+.lockNotice p{color:#fff1df}
+.lockNotice button{margin:5px}
