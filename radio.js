@@ -3,6 +3,31 @@ const Radio=(()=>{
  const names=['Общая частота','Ганза','Чёрный Рынок','Руководство','Объявления'];
  const nick=$('callsign'),panel=$('radio'),toggle=$('air'),feed=$('feed'),editor=$('draft');
  let room=0,ids=[],opened=false,active=false,seq=0,timer,stamp='',seen={},counts={},messages=[],reply=0,earlier=false,opBusy=false,identity='',audioCtx,sound=false,first=true,drafts={},key='',lastText='',viewVersion=0;
+ let pending=null,failed=null,postingName='',pollController;
+ function pendingCard(){
+  if(!pending)return;
+  const card=el('article','','bubble');
+  card.id='sendingNow';card.style.borderColor='#b98e49';
+  card.append(el('strong',postingName),el('div',pending.text,'words'),el('small','Отправляется…'));
+  feed.append(card);feed.scrollTop=feed.scrollHeight
+ }
+ const failure=el('div','','quote');failure.hidden=true;$('composer').before(failure);
+ function failedPost(data){
+  failed={...data,room};
+  failure.replaceChildren(el('div','Нет подтверждения · '+names[room]+' · '+data.text.slice(0,65)),
+   button('Повторить',()=>{
+    if(opBusy||!failed)return;
+    const packet=failed;
+    if(room!==packet.room)select(packet.room);
+    sendPacket(packet)
+   }),button('Убрать',()=>{failed=null;failure.hidden=true}));
+  failure.hidden=false
+ }
+ function sendPacket(packet){
+  if(opBusy)return;
+  failed=null;failure.hidden=true;pending=packet;pendingCard();
+  sync('post',{key:packet.key,text:packet.text,reply:packet.reply})
+ }
  const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
  const write=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const time=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -26,7 +51,7 @@ const Radio=(()=>{
  function soundLabel(){$('beep').textContent=sound?'Звук вкл.':'Звук выкл.'}
  $('beep').onclick=()=>{sound=!sound;write(identity+'.sound',sound?'1':'0');soundLabel();unlock();beep()};
  function stop(){
-  seq++;editor.disabled=$('transmit').disabled=false;active=false;clearTimeout(timer);opened=false;panel.hidden=toggle.hidden=true;
+  pollController?.abort();pending=failed=null;failure.hidden=true;failure.replaceChildren();seq++;editor.disabled=$('transmit').disabled=false;active=false;clearTimeout(timer);opened=false;panel.hidden=toggle.hidden=true;
   document.body.classList.remove('radioOn');feed.replaceChildren();$('pin').replaceChildren();$('online').replaceChildren();
   editor.value='';drafts={};messages=[];seen={};counts={};stamp='';opBusy=false;reply=0;room=0;first=true;sound=false;key='';lastText='';viewVersion++;
   $('replyTo').replaceChildren();$('rooms').replaceChildren();$('signal').textContent=''
@@ -34,7 +59,7 @@ const Radio=(()=>{
  function start(r){
   stop();toggle.hidden=false;toggle.textContent='Связь';toggle.setAttribute('aria-expanded','false');
   if(!r.radio){toggle.onclick=()=>note('Связь появится после обновления Google Apps Script. Торговля доступна.');return}
-  active=true;identity='dc.radio.'+JSON.stringify([user,r.nick]);
+  postingName=label(user,r.nick);active=true;identity='dc.radio.'+JSON.stringify([user,r.nick]);
   if(!admin)write('nick.'+user,r.nick);
   sound=read(identity+'.sound')==='1';soundLabel();
   ids=admin?[0,1,2,3,4]:[0,user==='Ганза'?1:2,4];
@@ -98,9 +123,9 @@ const Radio=(()=>{
   }
   feed.scrollTop=keep?feed.scrollHeight-dist:feed.scrollHeight
  }
- function schedule(){
+ function schedule(duration=0){
   clearTimeout(timer);
-  if(active)timer=setTimeout(()=>sync(),document.hidden?60000:opened?12000:45000)
+  if(active)timer=setTimeout(()=>sync(),document.hidden?60000:opened?Math.max(1500,4500-duration):45000)
  }
  function mark(){
   if(!opened||document.hidden||!messages.length||feed.scrollHeight-feed.scrollTop-feed.clientHeight>45)return;
@@ -111,13 +136,15 @@ const Radio=(()=>{
  document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)sync()});
  async function sync(action='poll',data={}){
   if(!active||opBusy)return;
+  const started=performance.now();
+  pollController?.abort();pollController=new AbortController();
   const mutating=action!=='poll'||!!data.before;
   const id=++seq,oldView=viewVersion,quiet=!opened,prior=stamp;
   clearTimeout(timer);
-  if(mutating){opBusy=true;editor.disabled=$('transmit').disabled=true;tabs()}
-  $('signal').textContent=mutating?'Передача…':'Обновление…';
+  if(mutating){opBusy=true;$('transmit').disabled=true;tabs()}
+  if(mutating||!stamp)$('signal').textContent=mutating?'Передача…':'Обновление…';
   try{
-   const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action,user,token,room,quiet,stamp,...data}),signal:AbortSignal.timeout(35000)});
+   const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action,user,token,room,quiet,stamp,...data}),signal:AbortSignal.any?AbortSignal.any([pollController.signal,AbortSignal.timeout(35000)]):AbortSignal.timeout(35000)});
    const r=await res.json();if(id!==seq||!active||oldView!==viewVersion)return;
    if(r.error){
     if(r.error.startsWith('Сеанс')){stop();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error);return}
@@ -131,7 +158,7 @@ const Radio=(()=>{
    }
    const online=[...new Set(r.online.map(x=>label(...x)))];
    $('online').textContent='● На связи ('+online.length+') · '+online.join(', ');
-   if(action==='post'){editor.value='';setReply(null);key='';lastText=''}
+   if(action==='post'){pending=null;key='';lastText=''}
    if(r.messages){
     const keep=data.before||prior&&action!=='post'&&feed.scrollHeight-feed.scrollTop-feed.clientHeight>45;
     if(data.before){
@@ -143,16 +170,17 @@ const Radio=(()=>{
     }
     render(r.pin,keep);mark()
    }
-   tabs();$('signal').textContent='● Связь установлена';
+   tabs();$('signal').textContent=action==='post'?'✓ Отправлено':'● Связь установлена';
    if(opened&&quiet)setTimeout(()=>{if(active&&id===seq)sync()},0)
   }catch{if(id===seq)$('signal').textContent='Связь прервана. Повтори попытку.'}
-  finally{if(id===seq){opBusy=false;editor.disabled=$('transmit').disabled=false;tabs();schedule()}}
+  finally{if(id===seq){if(action==='post'&&pending){$('sendingNow')?.remove();failedPost(pending);pending=null}opBusy=false;editor.disabled=$('transmit').disabled=false;tabs();schedule(action==='poll'?performance.now()-started:0)}}
  }
  $('retry').onclick=()=>sync();
  $('composer').onsubmit=e=>{
   e.preventDefault();const text=editor.value.trim();if(!text||opBusy)return;
-  const sig=JSON.stringify([room,reply,text]);if(sig!==lastText){lastText=sig;key=crypto.randomUUID()}
-  sync('post',{text,key,reply})
+  if(failed){$('signal').textContent='Сначала повтори или убери предыдущее сообщение.';return}
+  const packet={text,key:crypto.randomUUID(),reply};
+  editor.value='';setReply(null);sendPacket(packet);editor.focus()
  };
  editor.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}};
  return {start,stop}
