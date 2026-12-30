@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), money=x=>x.toLocaleString('ru-RU')+' ₽';
-let user,token,admin,rows=[],mode='Скупка',items=[],old,ref,receipt;
+let lastOperator='',user,token,admin,rows=[],mode='Скупка',items=[],old,ref,receipt;
 function el(tag,text,cls){
  const e=document.createElement(tag);e.className=cls||'';e.textContent=text;return e
 }
@@ -18,7 +18,7 @@ async function request(action,data={}){
   const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action,user,token,...data}),signal:AbortSignal.timeout(45000)});
   const r=await res.json();
   if(r.error){
-   if(r.error.startsWith('Сеанс')){$('modal').close();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error)}
+   if(r.error.startsWith('Сеанс')){Radio.stop();$('modal').close();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error)}
    error.textContent=r.error;return
   }
   error.textContent='';return r
@@ -27,14 +27,14 @@ async function request(action,data={}){
 }
 $('login').onsubmit=async e=>{
  e.preventDefault();const previous=user;user=$('user').value;
- const r=await request('login',{pass:$('pass').value});$('pass').value='';
+ const r=await request('login',{pass:$('pass').value,nick:$('callsign').value.trim()});$('pass').value='';
  if(!r){user=previous;return}
- if(previous!==user){items=[];resetRef();$('client').value='';$('receipt').textContent='';$('copy').hidden=true;receipt=''}
+ if(previous!==user||(!r.admin&&r.nick&&r.nick!==lastOperator)){items=[];resetRef();$('client').value='';$('receipt').textContent='';$('copy').hidden=true;receipt=''}
  token=r.token;admin=r.admin;showEmpty=false;rows=r.rows;
- $('who').textContent=user+(admin?' · Администратор':' · Торговец');
+ lastOperator=r.nick||user;$('who').textContent=user+(admin?' · Администратор':r.nick?' · '+r.nick:' · Торговец');Radio.start(r);
  $('login').hidden=true;$('exit').hidden=$('app').hidden=false;$('add').hidden=!admin;render()
 };
-$('exit').onclick=async()=>{await request('logout');location.reload()};
+$('exit').onclick=async()=>{Radio.stop();await request('logout');location.reload()};
 function switchTo(next){
  if(mode===next)return;
  if(items.length&&!confirm('Очистить заказ при смене операции?'))return;
@@ -265,4 +265,5 @@ $('edit').onsubmit=async e=>{
  if(r){sub=subselect.value;filter=category.value;$('modal').close();$('search').value='';update(r)}
 };
 if(!API)note('Ожидается подключение Google Таблиц.');
+
 

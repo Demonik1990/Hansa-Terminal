@@ -1,0 +1,31 @@
+#air{position:fixed;bottom:22px;right:24px;z-index:7;color:#9bead6;background:#102d2b;border:1px solid #65cfb9;box-shadow:0 6px 24px #0009;border-radius:30px;padding:13px 22px}
+#air.unread{color:#1e1810;background:#ffbc5a;border-color:#ffc878}
+body:has(#app:not([hidden])) footer{padding-bottom:90px}
+body.radioOn #air{display:none}
+body.radioOn{padding-right:480px}
+#radio{position:fixed;z-index:8;inset:0 0 0 auto;width:min(460px,100%);height:100dvh;background:linear-gradient(145deg,#222524,#111618 80%);padding:16px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;font-size:18px;border:0;border-left:1px solid #a87a45;box-shadow:-10px 0 38px #0006;overflow:auto;overflow-wrap:anywhere}
+#radio h2{margin:0 auto 0 0;font-size:28px}
+#radio button{font-size:16px!important;padding:7px 10px!important}
+#rooms{gap:6px}
+.airHead,#composer,#replyTo,.speaker{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#replyTo:empty,#pin:empty,#online:empty{display:none}
+#station,#signal,#online,#readOnly{font-size:16px;color:#b8c5c2}
+#online{color:#7edbc5;max-height:53px;overflow:auto}
+#pin,#replyTo,.quote{padding:9px 11px;background:#36291c;border-left:3px solid #ffbd5b;color:#f8d59f;font-size:16px;max-height:100px;overflow:auto}
+#feed{flex:1;min-height:145px;overflow:auto;overscroll-behavior:contain;padding-right:3px}
+.bubble{margin-bottom:9px;border:1px solid #41433f;background:#101414;border-radius:6px;padding:12px}
+.words{white-space:pre-wrap;margin:6px 0;user-select:text}
+.speaker{color:#9ce3ce;font-size:17px}
+.speaker img{width:26px;height:26px;border-radius:50%}
+.speaker time{margin-left:auto;font-size:14px;color:#b5bdb9}
+.speaker[data-group="Ганза"]{color:#ffcb73}
+.speaker[data-group="Чёрный Рынок"]{color:#ff998b}
+.speaker[data-group="Система"]{color:#beb5ff}
+#feed article button{padding:4px 10px 4px 0!important;background:none;border:none;color:#b6c8c4;font-size:15px!important}
+#feed article button:hover{color:#ffca76}
+#draft{width:100%;resize:vertical;min-height:60px;height:72px;max-height:140px;padding:9px;background:#0b100f;border:1px solid #637771;color:white;font:inherit;border-radius:5px}
+#composer{align-items:stretch}
+@media(min-width:1051px) and (max-width:1450px){body.radioOn main{grid-template-columns:1fr}body.radioOn #list{max-height:50vh;overflow:auto}body.radioOn header{flex-wrap:wrap}}
+@media(max-width:1050px){body.radioOn{padding-right:12px}#air{bottom:12px;right:12px;font-size:17px;padding:10px 16px}#radio{padding:12px;gap:7px}body.radioOn{overflow:hidden}}
+@media(max-height:650px){#station,#online{display:none}#radio{gap:5px;padding:8px}#radio button{padding:5px!important}}
+#transmit{white-space:nowrap;flex:none}#composer textarea{flex:1;min-width:0}#radio .speaker time{font-weight:500}#radio .bubble small{letter-spacing:0}

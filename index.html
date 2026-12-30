@@ -18,13 +18,13 @@
 <meta name="twitter:description" content="Скупка и продажа в Dead City RP. Выбери товары, рассчитай сумму сделки и оформи заказ.">
 <meta name="twitter:image" content="https://demonik1990.github.io/Hansa-Terminal/share-v1.jpg">
 <meta name="twitter:image:alt" content="Общая эмблема Ганзы и Чёрного Рынка на фоне карты Зоны">
-<link rel="icon" href="union.svg"><link rel="stylesheet" href="terminal.css"><style>footer{flex-wrap:wrap}footer .rights{font:500 17px/1.4 'Roboto Condensed',Arial,sans-serif;letter-spacing:normal;color:var(--dim)}</style></head><body>
+<link rel="icon" href="union.svg"><link rel="stylesheet" href="terminal.css"><style>footer{flex-wrap:wrap}footer .rights{font:500 17px/1.4 'Roboto Condensed',Arial,sans-serif;letter-spacing:normal;color:var(--dim)}</style><link rel="stylesheet" href="radio.css"></head><body>
 <canvas id="terrain" aria-hidden="true"></canvas>
 <header><div class="brand"><span class="union" role="img" aria-label="Ганза и Чёрный Рынок"><img src="hansa.webp" alt=""><img src="market.webp" alt=""></span><div><strong>Торговый ассистент</strong><small>Ассистент Ганзы и Чёрного Рынка</small></div></div>
 <span id="who"></span><div class="clock"><time id="msk"></time><small id="date"></small></div><button hidden id="exit">Выйти</button></header>
 <div id="msg" role="status"></div>
 <div class="entry"><div class="seal"><div class="radar"><span class="union" role="img" aria-label="Ганза и Чёрный Рынок"><img src="hansa.webp" alt=""><img src="market.webp" alt=""></span></div><div class="coords">ГАНЗА &nbsp; // &nbsp; ЧЁРНЫЙ РЫНОК</div></div>
-<form id="login"><small class="tag">DEAD CITY RP &nbsp; / &nbsp; КПК</small><h1>Вход в терминал</h1><label>Аккаунт<select id="user" autocomplete="username"><option>Ганза<option>Чёрный Рынок<option>Сыч<option>Север<option>Валет<option>Султан</select></label><label>Пароль<input required type="password" id="pass" autocomplete="current-password"></label><button class="primary wide">Войти →</button></form></div>
+<form id="login"><small class="tag">DEAD CITY RP &nbsp; / &nbsp; КПК</small><h1>Вход в терминал</h1><label>Аккаунт<select id="user" autocomplete="username"><option>Ганза<option>Чёрный Рынок<option>Сыч<option>Север<option>Валет<option>Султан</select></label><label hidden>Игровой позывной<input id="callsign" autocomplete="nickname" minlength="2" maxlength="24" placeholder="Например, Борода"></label><label>Пароль<input required type="password" id="pass" autocomplete="current-password"></label><button class="primary wide">Войти →</button></form></div>
 <div id="app" hidden><nav><button id="buy">Скупка</button><button id="sell">Продажа</button><span class="grow"></span><button id="refresh">Обновить цены</button><button id="add">+ Позиция</button></nav>
 <main><section><h2>Прайс-лист</h2><input type="search" aria-label="Поиск по названию" placeholder="Поиск по названию…" id="search"><div id="list"></div></section>
 <aside><h2 id="heading"></h2><label>Позывной клиента<input id="client" maxlength="80" placeholder="Необязательно"></label><div id="cart"></div><small>ИТОГО</small><b id="sum"></b><button class="primary wide" id="send">Оформить заказ</button><p id="receipt"></p><button id="copy" hidden>Скопировать чек</button></aside></main></div>
@@ -34,7 +34,19 @@
 <div id="rules"></div><div id="review"></div>
 <label class="accept"><input type="checkbox" id="agree">Я прочитал правила, проверил заказ и подтверждаю сделку</label>
 <div class="choices"><button id="back">Вернуться</button><button id="approve" disabled>Подтвердить</button></div></dialog>
+<button id="air" hidden aria-controls="radio" aria-expanded="false">◉ Связь</button>
+<section hidden id="radio" aria-label="Связь">
+<div class="airHead"><h2>Связь</h2><button id="beep">Звук выкл.</button><button id="closeAir" aria-label="Закрыть панель">×</button></div>
+<div id="station"></div><nav id="rooms" aria-label="Частоты"></nav>
+<div id="online"></div><div id="pin"></div>
+<div id="feed" role="log" aria-label="История сообщений"></div>
+<div class="airHead"><span id="signal" role="status"></span><button id="retry">Обновить</button></div>
+<div id="replyTo"></div>
+<form id="composer"><textarea id="draft" maxlength="650" aria-label="Сообщение" placeholder="Сообщение…"></textarea><button class="primary" id="transmit">Отправить</button></form>
+<div id="readOnly" hidden>Объявления публикуют администраторы</div>
+</section>
 <footer><a href="https://deadcityrp.ru/" target="_blank" rel="noopener noreferrer">DEAD CITY RP ↗</a><div class="rights">© Все права принадлежат проекту Dead City.</div></footer>
-<script src="panel.js"></script><script src="config.js"></script><script src="main.js"></script></body></html>
+<script src="panel.js"></script><script src="config.js"></script><script src="main.js?v=radio1"></script><script src="radio.js"></script></body></html>
+
 
 
