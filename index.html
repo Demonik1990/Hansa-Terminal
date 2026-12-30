@@ -18,17 +18,7 @@
 <meta name="twitter:description" content="Скупка и продажа в Dead City RP. Выбери товары, рассчитай сумму сделки и оформи заказ.">
 <meta name="twitter:image" content="https://demonik1990.github.io/Hansa-Terminal/share-v1.jpg">
 <meta name="twitter:image:alt" content="Общая эмблема Ганзы и Чёрного Рынка на фоне карты Зоны">
-<link rel="icon" href="union.svg"><link rel="stylesheet" href="terminal.css"><style>
-footer{flex-wrap:wrap}
-footer .project{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-#store-open,#stores{font:500 19px/1.4 'Roboto Condensed',Arial,sans-serif;letter-spacing:normal}
-#store-open{color:#ffcd83;border-color:#946532;background:#34261b;padding:8px 14px}
-#stores{position:fixed;inset:0;margin:auto;max-height:90svh;border-top:3px solid #ffc062}
-#stores a{display:flex;justify-content:space-between;align-items:center;padding:15px;margin:12px 0;background:#33271e;border:1px solid #966e3e;color:#ffd28a;text-decoration:none;border-radius:4px}
-#stores a:hover,#stores a:focus-visible{border-color:#ffca71;background:#49321c}
-#stores h2{margin-top:8px;line-height:1.15}
-#stores p{margin:12px 0 18px}
-</style></head><body>
+<link rel="icon" href="union.svg"><link rel="stylesheet" href="terminal.css"><style>footer{flex-wrap:wrap}footer .rights{font:500 17px/1.4 'Roboto Condensed',Arial,sans-serif;letter-spacing:normal;color:var(--dim)}</style></head><body>
 <canvas id="terrain" aria-hidden="true"></canvas>
 <header><div class="brand"><span class="union" role="img" aria-label="Ганза и Чёрный Рынок"><img src="hansa.webp" alt=""><img src="market.webp" alt=""></span><div><strong>Торговый ассистент</strong><small>Ассистент Ганзы и Чёрного Рынка</small></div></div>
 <span id="who"></span><div class="clock"><time id="msk"></time><small id="date"></small></div><button hidden id="exit">Выйти</button></header>
@@ -44,16 +34,7 @@ footer .project{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 <div id="rules"></div><div id="review"></div>
 <label class="accept"><input type="checkbox" id="agree">Я прочитал правила, проверил заказ и подтверждаю сделку</label>
 <div class="choices"><button id="back">Вернуться</button><button id="approve" disabled>Подтвердить</button></div></dialog>
-<footer><div class="project"><a href="https://deadcityrp.ru/" target="_blank" rel="noopener noreferrer">DEAD CITY RP ↗</a><button type="button" id="store-open" aria-haspopup="dialog" aria-controls="stores">Оружие на постоянной основе ↗</button></div><span>ГАНЗА &nbsp; // &nbsp; ЧЁРНЫЙ РЫНОК</span></footer>
-<dialog id="stores" aria-labelledby="store-title">
-<small>DEAD CITY RP / МАГАЗИН</small>
-<h2 id="store-title">Игровое оружие на постоянной основе</h2>
-<p>Выбери свой сектор. Раздел «Оружие» откроется в новой вкладке.</p>
-<a href="https://stalkerdeadcity.ru/?category_id=5" target="_blank" rel="noopener noreferrer">Тень Чернобыля <span>↗</span></a>
-<a href="https://deadcitynh.ru/?category_id=6" target="_blank" rel="noopener noreferrer">Чистое небо <span>↗</span></a>
-<p>Перед покупкой проверь срок действия и условия выдачи в карточке предмета.</p>
-<form method="dialog"><button class="wide">Закрыть</button></form></dialog>
-<script>document.getElementById('store-open').onclick=()=>document.getElementById('stores').showModal()</script>
+<footer><a href="https://deadcityrp.ru/" target="_blank" rel="noopener noreferrer">DEAD CITY RP ↗</a><div class="rights">© Все права принадлежат проекту Dead City.</div></footer>
 <script src="panel.js"></script><script src="config.js"></script><script src="main.js"></script></body></html>
 
 
