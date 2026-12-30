@@ -148,7 +148,7 @@ const Radio=(()=>{
    const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action,user,token,room,quiet,stamp,...data}),signal:AbortSignal.any?AbortSignal.any([pollController.signal,AbortSignal.timeout(35000)]):AbortSignal.timeout(35000)});
    const r=await res.json();if(id!==seq||!active||oldView!==viewVersion)return;
    if(r.error){
-    if(r.error.startsWith('Сеанс')){stop();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error);return}
+    if(r.error.startsWith('Сеанс')){Housing.reset();stop();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error);return}
     $('signal').textContent=r.error;return
    }
    if(!r.counts||r.room!==room)throw Error();
@@ -186,3 +186,4 @@ const Radio=(()=>{
  editor.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}};
  return {start,stop}
 })();
+

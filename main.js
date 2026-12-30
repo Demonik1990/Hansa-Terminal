@@ -18,7 +18,7 @@ async function request(action,data={}){
   const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action,user,token,...data}),signal:AbortSignal.timeout(45000)});
   const r=await res.json();
   if(r.error){
-   if(r.error.startsWith('Сеанс')){Radio.stop();$('modal').close();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error)}
+   if(r.error.startsWith('Сеанс')){Housing.reset();Radio.stop();$('modal').close();$('login').hidden=false;$('app').hidden=$('exit').hidden=true;$('who').textContent='';note(r.error)}
    error.textContent=r.error;return
   }
   error.textContent='';return r
@@ -31,7 +31,7 @@ $('login').onsubmit=async e=>{
  if(!r){user=previous;return}
  if(previous!==user||(!r.admin&&r.nick&&r.nick!==lastOperator)){items=[];resetRef();$('client').value='';$('receipt').textContent='';$('copy').hidden=true;receipt=''}
  token=r.token;admin=r.admin;showEmpty=false;rows=r.rows;
- lastOperator=r.nick||user;$('who').textContent=user+(admin?' · Администратор':r.nick?' · '+r.nick:' · Торговец');Radio.start(r);
+ lastOperator=r.nick||user;$('who').textContent=user+(admin?' · Администратор':r.nick?' · '+r.nick:' · Торговец');Radio.start(r);Housing.start(r);
  $('login').hidden=true;$('exit').hidden=$('app').hidden=false;$('add').hidden=!admin;render()
 };
 $('exit').onclick=async()=>{Radio.stop();await request('logout');location.reload()};
@@ -265,5 +265,6 @@ $('edit').onsubmit=async e=>{
  if(r){sub=subselect.value;filter=category.value;$('modal').close();$('search').value='';update(r)}
 };
 if(!API)note('Ожидается подключение Google Таблиц.');
+
 
 
