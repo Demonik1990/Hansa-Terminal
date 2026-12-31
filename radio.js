@@ -107,7 +107,7 @@ const Radio=(()=>{
    const head=el('div','','speaker');
    head.dataset.group=m.u;
    if(['Ганза','Чёрный Рынок'].includes(m.u)){
-    const img=el('img','');img.src=m.u==='Ганза'?'hansa.webp':'market.webp';img.alt='';head.append(img)
+    const img=el('img','');img.src=m.u==='Ганза'?'hansa.webp':'market-hd.png';img.alt='';head.append(img)
    }
    head.append(el('strong',label(m.u,m.n)),el('time',time.format(m.t)));card.append(head);
    if(m.reply){
